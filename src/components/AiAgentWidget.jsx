@@ -132,7 +132,15 @@ export const AiAgentWidget = ({ profileData }) => {
     ? `${import.meta.env.VITE_API_URL}/api/agent/stream`
     : '/api/agent/stream';
 
-  const { messages, sendMessage, isTyping, addLocalMessage } = useAgentStream(apiUrl, profileData);
+  const {
+    messages,
+    sendMessage,
+    isTyping,
+    error,
+    clearError,
+    retryLastMessage,
+    addLocalMessage,
+  } = useAgentStream(apiUrl, profileData);
 
   // Profession-aware initial quick actions
   const initialActions = useMemo(() => buildInitialQuickActions(profileData), [profileData]);
@@ -153,7 +161,7 @@ export const AiAgentWidget = ({ profileData }) => {
     if (endOfMessagesRef.current) {
       endOfMessagesRef.current.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages, isTyping]);
+  }, [messages, isTyping, error]);
 
   const handleSend = (userQuery) => {
     if (!userQuery.trim()) return;
@@ -307,6 +315,33 @@ export const AiAgentWidget = ({ profileData }) => {
                     <span className="text-slate-400 text-[11px] italic">{typingMessage}</span>
                   </div>
                 </div>
+              )}
+
+              {error && !isTyping && (
+                <motion.div
+                  role="alert"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex flex-col gap-2 rounded-2xl border border-rose-500/35 bg-rose-950/45 px-3.5 py-2.5 text-xs text-rose-200"
+                >
+                  <p className="leading-relaxed">{error}</p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={retryLastMessage}
+                      className="rounded-lg bg-rose-500/20 px-2.5 py-1 text-[11px] font-medium text-rose-100 hover:bg-rose-500/35 border border-rose-400/30 transition-colors"
+                    >
+                      Retry
+                    </button>
+                    <button
+                      type="button"
+                      onClick={clearError}
+                      className="rounded-lg px-2 py-1 text-[11px] text-rose-300/80 hover:text-rose-100 transition-colors"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </motion.div>
               )}
 
               <div ref={endOfMessagesRef} />

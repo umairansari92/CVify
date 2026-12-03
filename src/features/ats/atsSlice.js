@@ -1,17 +1,72 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import api from "../../api/axios";
 
+const ATS_JOB_POLL_INTERVAL_MS = 2000;
+const ATS_JOB_MAX_POLL_MS = 95000;
+
+const delayWithSignal = (ms, signal) =>
+  new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new Error("Analysis request was cancelled."));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new Error("Analysis request was cancelled."));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+
+const pollAtsJobIfAsync = async (response, signal) => {
+  if (response.status !== 202 || !response.data?.async || !response.data?.jobId) {
+    return response.data;
+  }
+
+  const jobId = response.data.jobId;
+  const deadline = Date.now() + ATS_JOB_MAX_POLL_MS;
+
+  while (Date.now() < deadline) {
+    await delayWithSignal(ATS_JOB_POLL_INTERVAL_MS, signal);
+    const statusRes = await api.get(`/ats/jobs/${jobId}`, { signal });
+    const job = statusRes.data;
+
+    if (job?.status === "completed") {
+      return job.result;
+    }
+    if (job?.status === "failed") {
+      const err = new Error(job?.error?.message || "ATS analysis failed");
+      err.response = {
+        status: job?.error?.statusCode || 500,
+        data: {
+          message: job?.error?.message || "ATS analysis failed",
+          code: job?.error?.code,
+        },
+      };
+      throw err;
+    }
+  }
+
+  throw new Error("ATS analysis timed out. Please try again in a moment.");
+};
+
 // Analyze Resume [V3]
 export const analyzeResumeV3Async = createAsyncThunk(
   "ats/analyzeV3",
-  async (formData, { rejectWithValue }) => {
+  async (formData, { rejectWithValue, signal }) => {
     try {
-      const response = await api.post("/ats/analyze", formData, {
+      const response = await api.post("/ats/analyze?async=true", formData, {
         headers: { "Content-Type": "multipart/form-data" },
+        signal,
       });
-      return response.data;
+      return await pollAtsJobIfAsync(response, signal);
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || "Analysis failed");
+      return rejectWithValue(
+        err.response?.data?.message || err.message || "Analysis failed"
+      );
     }
   }
 );
@@ -19,12 +74,18 @@ export const analyzeResumeV3Async = createAsyncThunk(
 // Analyze Platform Resume [V2]
 export const analyzePlatformResumeAsync = createAsyncThunk(
   "ats/analyzePlatform",
-  async (payload, { rejectWithValue }) => {
+  async (payload, { rejectWithValue, signal }) => {
     try {
-      const response = await api.post("/resume-intelligence/job-match", payload);
-      return response.data;
+      const response = await api.post(
+        "/resume-intelligence/job-match?async=true",
+        payload,
+        { signal }
+      );
+      return await pollAtsJobIfAsync(response, signal);
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || "Platform analysis failed");
+      return rejectWithValue(
+        err.response?.data?.message || err.message || "Platform analysis failed"
+      );
     }
   }
 );

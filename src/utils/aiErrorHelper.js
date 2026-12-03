@@ -100,3 +100,104 @@ export const cleanAiError = (msg) => {
 
   return msg;
 };
+
+const SENSITIVE_PATTERN =
+  /(AIza[0-9A-Za-z\-_]{10,}|gsk_[0-9A-Za-z\-_]{10,}|sk-[0-9A-Za-z\-_]{10,}|Bearer\s+[A-Za-z0-9\-._~+/]+=*)/gi;
+const STACK_OR_INTERNAL_PATTERN =
+  /(\s+at\s+[^\n]+|[A-Za-z]:\\[^\s:]+|\/(?:Users|home|var|srv|app|workspace)\/[^\s:]+|https?:\/\/[^\s]*?(?:key|token|secret)=[^\s&]+)/gi;
+
+export const sanitizeAgentError = (rawError, statusCode = null) => {
+  const cleaned = cleanAiError(rawError);
+  let text = typeof cleaned === "string" ? cleaned : "AI assistant encountered an error.";
+
+  // Redact any accidental keys, URLs with secrets, local paths, or stack frames
+  text = text
+    .replace(SENSITIVE_PATTERN, "[REDACTED]")
+    .replace(STACK_OR_INTERNAL_PATTERN, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const lower = text.toLowerCase();
+
+  if (
+    statusCode === 429 ||
+    lower.includes("rate limit") ||
+    lower.includes("quota exceeded") ||
+    lower.includes("too many requests") ||
+    lower.includes("resourceexhausted")
+  ) {
+    return "The assistant is receiving too many requests right now. Please wait a moment and try again.";
+  }
+
+  if (
+    statusCode === 503 ||
+    statusCode === 502 ||
+    statusCode === 504 ||
+    lower.includes("high demand") ||
+    lower.includes("service unavailable") ||
+    lower.includes("temporarily unavailable") ||
+    lower.includes("dual_provider") ||
+    lower.includes("all ai providers") ||
+    lower.includes("ai gateway") ||
+    lower.includes("unable to process")
+  ) {
+    return "The AI assistant is temporarily unavailable. Please try again shortly.";
+  }
+
+  if (
+    statusCode === 401 ||
+    statusCode === 403 ||
+    lower.includes("api key") ||
+    lower.includes("unauthorized") ||
+    lower.includes("authentication")
+  ) {
+    return "Unable to reach the AI assistant due to a service authorization issue. Please try again later.";
+  }
+
+  if (
+    lower.includes("failed to fetch") ||
+    lower.includes("networkerror") ||
+    lower.includes("network error") ||
+    lower.includes("load failed") ||
+    lower.includes("err_network")
+  ) {
+    return "Connection to the AI assistant was lost. Please check your internet connection and retry.";
+  }
+
+  if (
+    statusCode >= 500 ||
+    lower.includes("typeerror:") ||
+    lower.includes("referenceerror:") ||
+    lower.includes("syntaxerror:") ||
+    lower.includes("internal server error")
+  ) {
+    return "The AI assistant ran into a temporary server issue. Please try again.";
+  }
+
+  if (!text || /^api error:\s*\d+$/i.test(text) || /^http \d+$/i.test(text)) {
+    return statusCode === 400
+      ? "Please enter a valid message and try again."
+      : "The AI assistant is temporarily unavailable. Please try again shortly.";
+  }
+
+  return text;
+};
+
+export const parseAgentHttpError = async (response) => {
+  let rawMessage = `HTTP ${response?.status ?? 500}`;
+  try {
+    const contentType = response?.headers?.get?.("content-type") || "";
+    if (contentType.includes("application/json")) {
+      const data = await response.json();
+      rawMessage = data?.message || data?.error || rawMessage;
+    } else if (typeof response?.text === "function") {
+      const text = await response.text();
+      if (text && !text.trim().startsWith("<")) {
+        rawMessage = text.trim();
+      }
+    }
+  } catch {
+    // Keep HTTP status fallback
+  }
+  return sanitizeAgentError(rawMessage, response?.status);
+};
