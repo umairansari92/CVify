@@ -18,10 +18,11 @@ const ThemePanel = ({ isOpen, onClose, theme, onUpdate, isUpdating, presets }) =
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          initial={{ y: -50, opacity: 0 }}
+          initial={{ y: -24, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          exit={{ y: -50, opacity: 0 }}
-          className="fixed right-6 top-48 z-[200] w-[24rem] md:w-[28rem] bg-slate-900/95 backdrop-blur-3xl border border-white/10 rounded-[2.5rem] shadow-[0_40px_80px_-15px_rgba(0,0,0,0.4)] p-8 overflow-hidden flex flex-col max-h-[75vh]"
+          exit={{ y: -24, opacity: 0 }}
+          transition={{ duration: 0.16, ease: "easeOut" }}
+          className="fixed right-6 top-48 z-[200] w-[24rem] md:w-[28rem] bg-slate-900/95 backdrop-blur-md border border-white/10 rounded-[2.5rem] shadow-2xl p-8 overflow-hidden flex flex-col max-h-[75vh]"
         >
           {/* Header */}
           <div className="flex items-center justify-between mb-8 flex-shrink-0">
@@ -35,10 +36,12 @@ const ThemePanel = ({ isOpen, onClose, theme, onUpdate, isUpdating, presets }) =
               </div>
             </div>
             <button
+              type="button"
+              aria-label="Close theme panel"
               onClick={onClose}
-              className="w-8 h-8 flex items-center justify-center rounded-xl bg-white/5 text-slate-400 hover:text-white transition-all"
+              className="w-8 h-8 flex items-center justify-center rounded-xl bg-white/5 text-slate-400 hover:text-white transition-colors duration-150 touch-manipulation"
             >
-              <FaTimes />
+              <FaTimes className="pointer-events-none" />
             </button>
           </div>
 
@@ -52,15 +55,16 @@ const ThemePanel = ({ isOpen, onClose, theme, onUpdate, isUpdating, presets }) =
                 {presets.map((p) => (
                   <button
                     key={p.name}
+                    type="button"
                     onClick={() => onUpdate({ ...theme, ...p })}
-                    className={`flex flex-col items-center gap-3 p-5 rounded-[2rem] border-2 transition-all ${
+                    className={`flex flex-col items-center gap-3 p-5 rounded-[2rem] border-2 transition-colors duration-150 touch-manipulation ${
                       theme.headerBg === p.headerBg
                         ? "bg-blue-500/10 border-blue-500 text-blue-400 shadow-lg shadow-blue-500/5"
                         : "bg-white/5 border-transparent hover:border-white/10 text-slate-400 hover:text-white"
                     }`}
                   >
-                    <span className="text-3xl filter drop-shadow-md">{p.icon}</span>
-                    <span className="text-[9px] font-black uppercase leading-none tracking-tighter text-center">
+                    <span className="text-3xl leading-none pointer-events-none">{p.icon}</span>
+                    <span className="text-[9px] font-black uppercase leading-none tracking-tighter text-center pointer-events-none">
                       {p.name}
                     </span>
                   </button>
@@ -82,7 +86,7 @@ const ThemePanel = ({ isOpen, onClose, theme, onUpdate, isUpdating, presets }) =
                   { label: "Main Text", key: "textPrimary" },
                   { label: "Muted Text", key: "textSecondary" },
                 ].map((c) => (
-                  <div key={c.key} className="p-4 bg-white/5 rounded-2xl border border-white/5 space-y-3 group hover:border-blue-500/30 transition-all">
+                  <div key={c.key} className="p-4 bg-white/5 rounded-2xl border border-white/5 space-y-3 group hover:border-blue-500/30 transition-colors duration-150">
                     <span className="text-[8px] font-black text-slate-500 uppercase tracking-tighter">{c.label}</span>
                     <div className="flex items-center gap-3">
                       <div className="relative w-8 h-8 rounded-xl overflow-hidden shadow-2xl border border-white/20">
@@ -113,8 +117,9 @@ const ThemePanel = ({ isOpen, onClose, theme, onUpdate, isUpdating, presets }) =
                 ].map((style) => (
                   <button
                     key={style.id}
+                    type="button"
                     onClick={() => onUpdate({ ...theme, cardStyle: style.id })}
-                    className={`p-4 rounded-3xl border-2 text-left transition-all flex items-center justify-between ${
+                    className={`p-4 rounded-3xl border-2 text-left transition-colors duration-150 touch-manipulation flex items-center justify-between ${
                       theme.cardStyle === style.id ? "border-blue-500 bg-blue-500/5" : "border-transparent bg-white/5 hover:border-white/10"
                     }`}
                   >
@@ -133,12 +138,12 @@ const ThemePanel = ({ isOpen, onClose, theme, onUpdate, isUpdating, presets }) =
               <label className="text-[10px] font-black uppercase text-slate-400 tracking-[0.2em] flex items-center gap-2">
                  <FaFont className="text-blue-500" /> Typography System
               </label>
-              <div className="p-6 bg-white/5 rounded-[2rem] border border-white/5 flex flex-col items-center justify-center space-y-4 hover:border-blue-500/30 transition-all">
+              <div className="p-6 bg-white/5 rounded-[2rem] border border-white/5 flex flex-col items-center justify-center space-y-4 hover:border-blue-500/30 transition-colors duration-150">
                   <div className="relative w-full group">
                     <select
                         value={theme.fontPrimary}
                         onChange={(e) => onUpdate({ ...theme, fontPrimary: e.target.value })}
-                        className="w-full bg-white/5 p-4 rounded-2xl text-xl font-black outline-none cursor-pointer appearance-none border border-white/5 focus:border-blue-500/50 transition-all text-white text-center pr-10"
+                        className="w-full bg-white/5 p-4 rounded-2xl text-xl font-black outline-none cursor-pointer appearance-none border border-white/5 focus:border-blue-500/50 transition-colors duration-150 text-white text-center pr-10"
                         style={{ fontFamily: theme.fontPrimary }}
                     >
                         {fontOptions.map((f) => (
@@ -174,4 +179,4 @@ const ThemePanel = ({ isOpen, onClose, theme, onUpdate, isUpdating, presets }) =
   );
 };
 
-export default ThemePanel;
+export default React.memo(ThemePanel);

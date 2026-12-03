@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, startTransition } from "react";
+import React, { useState, useCallback, useMemo, useRef, useEffect, startTransition } from "react";
 import { Helmet } from "react-helmet";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -47,6 +47,35 @@ const themePresets = [
   { name: "APEX",            headerBg: "#0D0F12", headerBgSecondary: "#161920", bodyBg: "#0D0F12",  fontPrimary: "Outfit",          cardStyle: "minimal", icon: "🏆", textPrimary: "#ffffff",  textSecondary: "#94A3B8",               accentColor: "#2D9881" },
 ];
 
+const ThemeBuilderControls = React.memo(({ theme, onUpdate, isUpdating, presets }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const togglePanel = useCallback(() => setIsOpen((prev) => !prev), []);
+  const closePanel = useCallback(() => setIsOpen(false), []);
+
+  return (
+    <>
+      <div className="fixed top-32 right-6 z-[120]">
+        <button
+          type="button"
+          aria-label="Toggle theme builder"
+          onClick={togglePanel}
+          className="w-16 h-16 bg-[var(--primary-color)] text-white rounded-[2rem] shadow-2xl flex items-center justify-center hover:scale-110 active:scale-95 transition-transform duration-150 touch-manipulation group"
+        >
+          <FaPalette className="text-xl group-hover:rotate-12 transition-transform duration-150 pointer-events-none" />
+        </button>
+      </div>
+      <ThemePanel
+        isOpen={isOpen}
+        onClose={closePanel}
+        theme={theme}
+        onUpdate={onUpdate}
+        isUpdating={isUpdating}
+        presets={presets}
+      />
+    </>
+  );
+});
+
 const ProfileEngine = ({
   user, model, loading, profileError,
   localTheme, setLocalTheme, analytics, isUpdating,
@@ -55,13 +84,22 @@ const ProfileEngine = ({
   deleteProjectThunk, openProjectModalThunk,
 }) => {
   const dispatch = useDispatch();
-  const [showThemePanel,  setShowThemePanel]  = useState(false);
   const [showResumeModal, setShowResumeModalState] = useState(false);
-  const [isMenuOpen,      setIsMenuOpen]      = useState(false);
-  // Stable callback — does NOT change reference when showResumeModal state changes.
+  const rafRef = useRef(null);
+  // Stable callbacks — do NOT change reference when showResumeModal state changes.
   // This prevents setShowResumeModal from being a useMemo dep, which would cause
   // themeProps to be recreated on every modal open/close.
   const setShowResumeModal = useCallback((val) => setShowResumeModalState(val), []);
+  const openResumeModal = useCallback(() => setShowResumeModalState(true), []);
+  const closeResumeModal = useCallback(() => setShowResumeModalState(false), []);
+  const scrollToTop = useCallback(() => window.scrollTo({ top: 0, behavior: "smooth" }), []);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (window._themeTimeout) clearTimeout(window._themeTimeout);
+    };
+  }, []);
 
   // ── Resolve theme object from presets ──
   const savedTheme = user?.themeSettings;
@@ -110,13 +148,18 @@ const ProfileEngine = ({
   }, [theme.name]);
 
   // ── Theme panel update handler ──
+  // Defer document-wide CSS custom property mutations past the interaction paint frame
+  // so preset clicks paint feedback cleanly within a single frame.
   const handleThemeUpdate = useCallback((newTheme) => {
-    const root = document.documentElement;
-    if (newTheme.accentColor)   root.style.setProperty("--primary-color", newTheme.accentColor);
-    if (newTheme.bodyBg)        root.style.setProperty("--bg-primary",    newTheme.bodyBg);
-    if (newTheme.textPrimary)   root.style.setProperty("--text-primary",  newTheme.textPrimary);
-    if (newTheme.textSecondary) root.style.setProperty("--text-secondary",newTheme.textSecondary);
-    setTimeout(() => startTransition(() => setLocalTheme(newTheme)), 0);
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      const root = document.documentElement;
+      if (newTheme.accentColor)   root.style.setProperty("--primary-color", newTheme.accentColor);
+      if (newTheme.bodyBg)        root.style.setProperty("--bg-primary",    newTheme.bodyBg);
+      if (newTheme.textPrimary)   root.style.setProperty("--text-primary",  newTheme.textPrimary);
+      if (newTheme.textSecondary) root.style.setProperty("--text-secondary",newTheme.textSecondary);
+      startTransition(() => setLocalTheme(newTheme));
+    });
     if (window._themeTimeout) clearTimeout(window._themeTimeout);
     window._themeTimeout = setTimeout(() => {
       handleLiveUpdate({ themeSettings: { ...newTheme, name: newTheme.name || user?.themeSettings?.name || "CVIFY CLASSIC" } });
@@ -186,6 +229,51 @@ const ProfileEngine = ({
   }), [model, user, isOwner, isLight, analytics, setShowResumeModal, themeContextValue.tokens,
        theme, displayValue, ensureAbsoluteUrl, personalInfo, deleteProjectThunk, openProjectModalThunk, dispatch]);
 
+  const fullName    = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
+  const jobTitle    = user?.headline || "";
+  const bio         = user?.bio || "";
+  const image       = user?.profileImage || "";
+  const socialLinks = user?.socialLinks;
+  const userSkills  = user?.skills;
+
+  const structuredDataJson = useMemo(() => {
+    const sameAs = [
+      socialLinks?.linkedin,
+      socialLinks?.github,
+      socialLinks?.twitter,
+      socialLinks?.website,
+    ].filter(Boolean);
+    const knowsAbout = Array.isArray(userSkills)
+      ? userSkills.map((s) => s?.name || s).filter(Boolean)
+      : (userSkills && typeof userSkills === "object")
+        ? [...(userSkills.technical || []), ...(userSkills.soft || []), ...(userSkills.strategic || [])]
+        : [];
+
+    return JSON.stringify({
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "ProfilePage",
+          "@id": `https://app-cvifypro.vercel.app/p/${username}#webpage`,
+          "url": `https://app-cvifypro.vercel.app/p/${username}`,
+          "name": `${fullName} - ${jobTitle || "Professional Portfolio"}`,
+          "description": bio.substring(0, 160) || "Professional Portfolio",
+          "mainEntity": {
+            "@type": "Person",
+            "@id": `https://app-cvifypro.vercel.app/p/${username}#person`,
+            "name": fullName,
+            "jobTitle": jobTitle,
+            "image": image,
+            "url": `https://app-cvifypro.vercel.app/p/${username}`,
+            "description": bio,
+            "sameAs": sameAs,
+            "knowsAbout": knowsAbout,
+          },
+        },
+      ],
+    });
+  }, [username, fullName, jobTitle, bio, image, socialLinks, userSkills]);
+
   // ── Guards ──
   if (loading) return (
     <div className="min-h-screen bg-[#0f172a] flex items-center justify-center">
@@ -200,11 +288,6 @@ const ProfileEngine = ({
       <Link to="/" className="px-10 py-4 bg-blue-600 rounded-2xl font-black uppercase text-xs tracking-widest shadow-xl">Back to Base</Link>
     </div>
   );
-
-  const fullName  = [user?.firstName, user?.lastName].filter(Boolean).join(" ");
-  const jobTitle  = user?.headline || "";
-  const bio       = user?.bio || "";
-  const image     = user?.profileImage || "";
 
   return (
     <ThemeContext.Provider value={themeContextValue}>
@@ -226,38 +309,7 @@ const ProfileEngine = ({
           <meta name="twitter:title"       content={`${fullName} | ${jobTitle}`} />
           <meta name="twitter:description" content={bio.substring(0, 160)} />
           <meta name="twitter:image"       content={image} />
-          <script type="application/ld+json">{JSON.stringify({
-            "@context": "https://schema.org",
-            "@graph": [
-              {
-                "@type": "ProfilePage",
-                "@id": `https://app-cvifypro.vercel.app/p/${username}#webpage`,
-                "url": `https://app-cvifypro.vercel.app/p/${username}`,
-                "name": `${fullName} - ${jobTitle || "Professional Portfolio"}`,
-                "description": bio.substring(0, 160) || "Professional Portfolio",
-                "mainEntity": {
-                  "@type": "Person",
-                  "@id": `https://app-cvifypro.vercel.app/p/${username}#person`,
-                  "name": fullName,
-                  "jobTitle": jobTitle,
-                  "image": image,
-                  "url": `https://app-cvifypro.vercel.app/p/${username}`,
-                  "description": bio,
-                  "sameAs": [
-                    user?.socialLinks?.linkedin,
-                    user?.socialLinks?.github,
-                    user?.socialLinks?.twitter,
-                    user?.socialLinks?.website
-                  ].filter(Boolean),
-                  "knowsAbout": Array.isArray(user?.skills)
-                    ? user.skills.map(s => s?.name || s).filter(Boolean)
-                    : (user?.skills && typeof user.skills === 'object')
-                      ? [...(user.skills.technical || []), ...(user.skills.soft || []), ...(user.skills.strategic || [])]
-                      : []
-                }
-              }
-            ]
-          })}</script>
+          <script type="application/ld+json">{structuredDataJson}</script>
           <style>{`html { scroll-behavior: smooth; }`}</style>
         </Helmet>
 
@@ -273,8 +325,8 @@ const ProfileEngine = ({
                       <h3 className="text-2xl font-black">Select Version</h3>
                       <p className="text-xs font-bold opacity-40 uppercase tracking-widest">Targeted for specific roles</p>
                     </div>
-                    <button onClick={() => setShowResumeModal(false)} className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors">
-                      <FaTimes />
+                    <button type="button" onClick={closeResumeModal} className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors duration-150 touch-manipulation">
+                      <FaTimes className="pointer-events-none" />
                     </button>
                   </div>
                   <div className="space-y-4 max-h-[40vh] overflow-y-auto pr-2 custom-scrollbar">
@@ -328,7 +380,7 @@ const ProfileEngine = ({
         {isOwner && (
           <div className="fixed bottom-10 left-0 right-0 z-[110] flex items-center justify-center pointer-events-none">
             <motion.div drag dragMomentum={false} initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} whileDrag={{ scale: 1.05 }}
-              className="backdrop-blur-3xl border rounded-[2rem] p-4 flex items-center justify-between gap-10 shadow-2xl pointer-events-auto cursor-grab"
+              className="backdrop-blur-md border rounded-[2rem] p-4 flex items-center justify-between gap-10 shadow-2xl pointer-events-auto cursor-grab"
               style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", color: "var(--text-primary)" }}>
               <div className="flex items-center gap-2 px-4 border-r border-white/5">
                 <FaChartBar className="text-[var(--primary-color)] text-sm" />
@@ -352,9 +404,9 @@ const ProfileEngine = ({
         )}
 
         {/* ── Universal Floating Navbar ── */}
-        <nav className="pub-nav fixed top-0 left-0 w-full z-[100] transition-all duration-500 p-4 sm:p-6 pt-6 sm:pt-8 flex justify-center">
-          <div className="w-full max-w-7xl px-4 sm:px-8 h-16 sm:h-20 md:h-24 grid grid-cols-2 lg:grid-cols-3 items-center backdrop-blur-md bg-[var(--bg-primary)]/80 border border-[var(--card-border)] rounded-full shadow-2xl transition-all duration-500">
-            <div className="flex items-center gap-4 cursor-pointer group" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+        <nav className="pub-nav fixed top-0 left-0 w-full z-[100] transition-colors duration-300 p-4 sm:p-6 pt-6 sm:pt-8 flex justify-center">
+          <div className="w-full max-w-7xl px-4 sm:px-8 h-16 sm:h-20 md:h-24 grid grid-cols-2 lg:grid-cols-3 items-center backdrop-blur-md bg-[var(--bg-primary)]/80 border border-[var(--card-border)] rounded-full shadow-2xl transition-colors duration-300">
+            <div className="flex items-center gap-4 cursor-pointer group" onClick={scrollToTop}>
               <div className="relative flex items-center justify-center w-14 h-14 rounded-2xl overflow-hidden transition-transform duration-300 group-hover:scale-105">
                 <div className="absolute inset-0 bg-white/20 w-[150%] h-full transform -skew-x-12 -translate-x-[150%] group-hover:translate-x-[150%] transition-transform duration-700 ease-out z-20" />
                 <img src="/CVify Favicon.jpg" alt="CVify Logo" className="w-full h-full object-contain relative z-10" />
@@ -383,8 +435,9 @@ const ProfileEngine = ({
                 </div>
               )}
               <button
-                onClick={() => setShowResumeModal(true)}
-                className="hidden md:flex px-6 py-3 bg-[var(--primary-color)] text-white rounded-full text-[9px] font-black uppercase tracking-widest hover:scale-105 transition-all">
+                type="button"
+                onClick={openResumeModal}
+                className="hidden md:flex px-6 py-3 bg-[var(--primary-color)] text-white rounded-full text-[9px] font-black uppercase tracking-widest hover:scale-105 transition-transform duration-150 touch-manipulation">
                 Get CV
               </button>
             </div>
@@ -396,22 +449,12 @@ const ProfileEngine = ({
 
         {/* ── Builder Controls ── */}
         {isOwner && (
-          <>
-            <div className="fixed top-32 right-6 z-[120]">
-              <button onClick={() => setShowThemePanel(!showThemePanel)}
-                className="w-16 h-16 bg-[var(--primary-color)] text-white rounded-[2rem] shadow-2xl flex items-center justify-center hover:scale-110 transition-all group">
-                <FaPalette className="text-xl group-hover:rotate-12 transition-transform" />
-              </button>
-            </div>
-            <ThemePanel
-              isOpen={showThemePanel}
-              onClose={() => setShowThemePanel(false)}
-              theme={theme}
-              onUpdate={handleThemeUpdate}
-              isUpdating={isUpdating}
-              presets={themePresets}
-            />
-          </>
+          <ThemeBuilderControls
+            theme={theme}
+            onUpdate={handleThemeUpdate}
+            isUpdating={isUpdating}
+            presets={themePresets}
+          />
         )}
 
         {/* ── AI Agent Widget ── */}

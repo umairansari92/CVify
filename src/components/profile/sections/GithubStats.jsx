@@ -66,8 +66,13 @@ const GithubStats = React.memo(({ githubUrl, userSkills = [], data, loading }) =
 
   return (
     <section id="github-snapshot" className="py-20 lg:py-32 border-b border-[var(--card-border)] bg-[var(--bg-primary)]/30 relative overflow-hidden">
-      {/* Background Glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1000px] h-[1000px] bg-[var(--primary-color)]/5 rounded-full blur-[160px] pointer-events-none" />
+      {/* Background Glow (radial gradient avoids heavy mobile 160px GPU blur) */}
+      <div
+        className="absolute inset-0 opacity-[0.06] pointer-events-none"
+        style={{
+          background: "radial-gradient(circle at 50% 45%, var(--primary-color) 0%, transparent 65%)",
+        }}
+      />
 
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         
@@ -77,11 +82,11 @@ const GithubStats = React.memo(({ githubUrl, userSkills = [], data, loading }) =
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="p-8 md:p-14 rounded-3xl bg-gradient-to-br from-[var(--card-bg)] to-transparent border border-[var(--card-border)] backdrop-blur-3xl relative overflow-hidden group shadow-[0_32px_64px_-16px_rgba(0,0,0,0.5)]"
+            className="p-8 md:p-14 rounded-3xl bg-gradient-to-br from-[var(--card-bg)] to-transparent border border-[var(--card-border)] backdrop-blur-md relative overflow-hidden group shadow-xl"
           >
              {/* HUD Decorative Background */}
              <div className="absolute top-0 right-0 p-12 opacity-5 group-hover:opacity-10 transition-opacity pointer-events-none">
-                <Target className="w-64 h-64 animate-pulse" />
+                <Target className="w-64 h-64" />
              </div>
 
              <div className="relative z-10">
@@ -123,7 +128,7 @@ const GithubStats = React.memo(({ githubUrl, userSkills = [], data, loading }) =
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ delay: idx * 0.1 }}
               viewport={{ once: true }}
-              className={`p-10 rounded-3xl bg-[var(--card-bg)] border ${config.border} hover:scale-[1.03] transition-all group relative overflow-hidden`}
+              className={`p-10 rounded-3xl bg-[var(--card-bg)] border ${config.border} hover:scale-[1.02] transition-transform duration-150 group relative overflow-hidden`}
             >
               <div className="absolute -right-6 -bottom-6 opacity-5 group-hover:opacity-10 transition-opacity">
                 <config.icon size={140} />
@@ -147,9 +152,11 @@ const GithubStats = React.memo(({ githubUrl, userSkills = [], data, loading }) =
 
               <div className="h-2 w-full bg-[var(--card-bg)] border border-[var(--card-border)] rounded-full overflow-hidden">
                 <motion.div
-                  initial={{ width: 0 }}
-                  whileInView={{ width: `${scores?.[key.charAt(0).toLowerCase() + key.slice(1)] || 0}%` }}
-                  className={`h-full bg-current ${config.color}`}
+                  initial={{ scaleX: 0 }}
+                  whileInView={{ scaleX: Math.min(1, Math.max(0, (scores?.[key.charAt(0).toLowerCase() + key.slice(1)] || 0) / 100)) }}
+                  viewport={{ once: true }}
+                  style={{ transformOrigin: "left" }}
+                  className={`h-full w-full bg-current ${config.color}`}
                 />
               </div>
             </motion.div>
@@ -174,7 +181,7 @@ const GithubStats = React.memo(({ githubUrl, userSkills = [], data, loading }) =
 
             <div className="grid gap-6">
               {topRepos?.map((repo, i) => (
-                <div key={i} className="group/repo p-8 bg-[var(--card-bg)] border border-[var(--card-border)] hover:border-[var(--primary-color)]/30 rounded-3xl transition-all flex flex-col md:flex-row md:items-center justify-between gap-8">
+                <div key={i} className="group/repo p-8 bg-[var(--card-bg)] border border-[var(--card-border)] hover:border-[var(--primary-color)]/30 rounded-3xl transition-colors duration-150 flex flex-col md:flex-row md:items-center justify-between gap-8">
                   <div className="space-y-3">
                     <div className="flex items-center gap-3">
                       <h5 className="text-xl font-black text-[var(--text-primary)] group-hover/repo:text-[var(--primary-color)] transition-colors tracking-tight">
@@ -196,8 +203,8 @@ const GithubStats = React.memo(({ githubUrl, userSkills = [], data, loading }) =
                       </div>
                       <p className="text-[9px] font-black uppercase tracking-tighter opacity-30">Impact</p>
                     </div>
-                    <a href={repo.url} target="_blank" rel="noreferrer" aria-label={`View ${repo.name} on GitHub`} className="w-14 h-14 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl flex items-center justify-center hover:bg-[var(--primary-color)] hover:text-white text-[var(--text-primary)] transition-all shadow-xl group/link">
-                      <ChevronRight size={20} className="group-hover/link:translate-x-1 transition-transform" />
+                    <a href={repo.url} target="_blank" rel="noreferrer" aria-label={`View ${repo.name} on GitHub`} className="w-14 h-14 bg-[var(--card-bg)] border border-[var(--card-border)] rounded-2xl flex items-center justify-center hover:bg-[var(--primary-color)] hover:text-white text-[var(--text-primary)] transition-colors duration-150 shadow-md touch-manipulation group/link">
+                      <ChevronRight size={20} className="group-hover/link:translate-x-1 transition-transform duration-150 pointer-events-none" />
                     </a>
                   </div>
                 </div>
@@ -214,7 +221,7 @@ const GithubStats = React.memo(({ githubUrl, userSkills = [], data, loading }) =
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                   <div className="p-6 bg-[var(--card-bg)] rounded-2xl border border-[var(--card-border)] hover:border-[var(--primary-color)]/30 transition-all group/stat">
+                   <div className="p-6 bg-[var(--card-bg)] rounded-2xl border border-[var(--card-border)] hover:border-[var(--primary-color)]/30 transition-colors duration-150 group/stat">
                      <p className="text-3xl font-black text-[var(--text-primary)] group-hover/stat:text-[var(--primary-color)] transition-colors">{stats.stars || 0}</p>
                      <p className="text-[8px] font-bold uppercase tracking-[0.2em] opacity-40 mt-1">Total Stars</p>
                    </div>
@@ -249,10 +256,12 @@ const GithubStats = React.memo(({ githubUrl, userSkills = [], data, loading }) =
                         </div>
                         <div className="h-2 w-full bg-[var(--card-bg)] border border-[var(--card-border)] rounded-full overflow-hidden">
                            <motion.div
-                             initial={{ width: 0 }}
-                             whileInView={{ width: `${lang.percentage}%` }}
-                             transition={{ duration: 1, ease: "easeOut" }}
-                             className="h-full bg-gradient-to-r from-[var(--primary-color)] to-blue-500"
+                             initial={{ scaleX: 0 }}
+                             whileInView={{ scaleX: Math.min(1, Math.max(0, (lang.percentage || 0) / 100)) }}
+                             viewport={{ once: true }}
+                             transition={{ duration: 0.6, ease: "easeOut" }}
+                             style={{ transformOrigin: "left" }}
+                             className="h-full w-full bg-gradient-to-r from-[var(--primary-color)] to-blue-500"
                            />
                         </div>
                      </div>
@@ -265,10 +274,10 @@ const GithubStats = React.memo(({ githubUrl, userSkills = [], data, loading }) =
                  href={githubUrl} 
                  target="_blank" 
                  rel="noopener noreferrer"
-                 className="w-full py-7 bg-[var(--primary-color)] text-white rounded-3xl font-black text-xs uppercase tracking-[0.4em] flex items-center justify-center gap-5 hover:scale-[1.02] transition-all shadow-[0_20px_50px_rgba(37,99,235,0.3)] group/btn"
+                 className="w-full py-7 bg-[var(--primary-color)] text-white rounded-3xl font-black text-xs uppercase tracking-[0.4em] flex items-center justify-center gap-5 hover:scale-[1.02] transition-transform duration-150 shadow-xl touch-manipulation group/btn"
                >
                  Explore Full Code DNA
-                 <ExternalLink size={18} className="group-hover/btn:rotate-12 transition-transform" />
+                 <ExternalLink size={18} className="group-hover/btn:rotate-12 transition-transform duration-150 pointer-events-none" />
                </a>
              </div>
           </div>

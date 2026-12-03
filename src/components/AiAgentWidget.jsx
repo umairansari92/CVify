@@ -115,7 +115,7 @@ const buildInitialQuickActions = (profile) => {
   return actions.slice(0, 6);
 };
 
-export const AiAgentWidget = ({ profileData }) => {
+export const AiAgentWidget = React.memo(({ profileData }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [dynamicActions, setDynamicActions] = useState([]);
@@ -443,4 +443,4 @@ export const AiAgentWidget = ({ profileData }) => {
       </motion.button>
     </div>
   );
-};
+});
