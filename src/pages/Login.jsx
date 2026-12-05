@@ -16,7 +16,7 @@ const authChannel = typeof window !== "undefined" && "BroadcastChannel" in windo
 const Login = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { loading, error, token } = useSelector((state) => state.auth);
+  const { loading, error, user } = useSelector((state) => state.auth);
   const { register, handleSubmit, watch } = useForm();
 
   // ── Wave 4.1 Security UI States ───────────────────────────────────────────
@@ -33,10 +33,15 @@ const Login = () => {
   const lastCheckedEmail = useRef("");
 
   useEffect(() => {
-    if (token) {
-      navigate("/dashboard");
+    if (user) {
+      const isPrivileged = user.role === "admin" || user.role === "superadmin";
+      const needsMfa =
+        isPrivileged &&
+        (user.security?.mfaEnrollmentRequired ||
+          user.security?.mfaVerificationRequired);
+      navigate(needsMfa ? "/admin/mfa" : "/dashboard", { replace: true });
     }
-  }, [token, navigate]);
+  }, [user, navigate]);
 
   // ── Authoritative Mount-Time Security Check (POST /api/auth/security-state) ──
   const fetchSecurityState = async (identifier = "") => {

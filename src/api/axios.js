@@ -1,6 +1,8 @@
 import axios from "axios";
 import Swal from "sweetalert2";
 import { cleanAiError } from "../utils/aiErrorHelper";
+import { getCsrfToken, setCsrfToken } from "./csrfHelper";
+import { promptStepUpVerification } from "../utils/adminStepUpHelper";
 
 export const BASE_URL = "/api";
 
@@ -9,17 +11,55 @@ const api = axios.create({
   withCredentials: true,
 });
 
-api.interceptors.request.use((config) => {
-  // Token auth is handled via HttpOnly cookie (withCredentials: true above).
-  // Cookie is automatically forwarded by the browser on every request.
-  // Let axios set Content-Type automatically for FormData
+const MUTATION_METHODS = new Set(["post", "put", "patch", "delete"]);
+const ANON_CSRF_SKIP_PATHS = [
+  "/auth/login",
+  "/auth/signup",
+  "/auth/verify-otp",
+  "/auth/resend-otp",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+  "/auth/security-state",
+  "/auth/captcha/",
+  "/auth/csrf-token",
+];
+
+api.interceptors.request.use(async (config) => {
+  const method = (config.method || "get").toLowerCase();
+  if (MUTATION_METHODS.has(method)) {
+    let csrfToken = getCsrfToken();
+    const url = config.url || "";
+    const skipFetch = ANON_CSRF_SKIP_PATHS.some((path) => url.includes(path));
+
+    if (!csrfToken && !skipFetch) {
+      try {
+        const res = await axios.get(`${BASE_URL}/auth/csrf-token`, {
+          withCredentials: true,
+        });
+        csrfToken = res.data?.csrfToken;
+        if (csrfToken) setCsrfToken(csrfToken);
+      } catch {
+        // Proceed cleanly; server rejects missing token if authenticated cookie exists
+      }
+    }
+
+    if (csrfToken) {
+      config.headers = config.headers || {};
+      config.headers["X-CSRF-Token"] = csrfToken;
+    }
+  }
   return config;
 });
 
-// Global response interceptor: show toasts/alerts for errors and handle 401/403
+// Global response interceptor: capture rotated CSRF token, show alerts for errors and handle 401/403
 api.interceptors.response.use(
-  (response) => response,
-  (error) => {
+  (response) => {
+    if (response?.data?.csrfToken) {
+      setCsrfToken(response.data.csrfToken);
+    }
+    return response;
+  },
+  async (error) => {
     const status = error.response?.status;
 
     // Clean AI / Gemini-specific errors globally
@@ -39,26 +79,31 @@ api.interceptors.response.use(
     const message = data?.message || error.message || "An error occurred";
 
     if (status === 401) {
-      // Clear token
       localStorage.removeItem("token");
-      
-      // Determine if this is an unauthenticated auth operation or public route
-      const isPublicRoute = 
+
+      const isPublicRoute =
         window.location.pathname.startsWith("/p/") ||
         window.location.pathname.startsWith("/share/");
-      const isAuthEndpoint = 
+      const isAuthEndpoint =
         error.config?.url?.includes("/auth/login") ||
         error.config?.url?.includes("/auth/signup") ||
         error.config?.url?.includes("/auth/verify-otp") ||
         error.config?.url?.includes("/auth/forgot-password") ||
         error.config?.url?.includes("/auth/reset-password") ||
         error.config?.url?.includes("/auth/security-state") ||
-        error.config?.url?.includes("/auth/captcha/");
+        error.config?.url?.includes("/auth/captcha/") ||
+        error.config?.url?.includes("/auth/mfa/");
       const isAuthMe = error.config?.url?.includes("/auth/me");
       const isPublicApiCall = error.config?.url?.includes("/public/");
+      const isHardRevoked =
+        data?.code === "SESSION_REVOKED" || data?.code === "SESSION_ROLE_CHANGED";
 
-      if (!isPublicRoute && !isAuthMe && !isAuthEndpoint && !isPublicApiCall) {
-        // Force login with a modal confirmation ONLY for expired session on protected app routes
+      if (
+        !isPublicRoute &&
+        !isAuthMe &&
+        !isPublicApiCall &&
+        (isHardRevoked || !isAuthEndpoint)
+      ) {
         Swal.fire({
           icon: "error",
           title: "Session Expired",
@@ -68,6 +113,26 @@ api.interceptors.response.use(
           window.location.href = "/login";
         });
       }
+    } else if (
+      status === 403 &&
+      data?.code === "STEP_UP_REQUIRED" &&
+      error.config &&
+      !error.config._stepUpRetried
+    ) {
+      const confirmed = await promptStepUpVerification(api);
+      if (confirmed) {
+        error.config._stepUpRetried = true;
+        return api(error.config);
+      }
+      return Promise.reject(error);
+    } else if (
+      status === 403 &&
+      (data?.code === "MFA_ENROLLMENT_REQUIRED" ||
+        data?.code === "MFA_VERIFICATION_REQUIRED" ||
+        data?.code === "STEP_UP_REQUIRED")
+    ) {
+      // Handled cleanly by AdminMfaGate / step-up verification prompts
+      return Promise.reject(error);
     } else if (status === 403 && data?.code === "EMAIL_NOT_VERIFIED" && data?.email) {
       // Don't show generic toast - Login page will show verify prompt and redirect
       // Just reject so auth thunk can handle it

@@ -1,17 +1,9 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { loginUser, signupUser, verifyOtp, getMe } from "./authThunk";
 import api from "../../api/axios";
+import { clearCsrfToken, setCsrfToken } from "../../api/csrfHelper";
 
-const getSafeToken = () => {
-  // Token is now primarily managed via HttpOnly cookies.
-  // We return null here so it doesn't read from localStorage,
-  // but if you have a legacy fallback mechanism you could read it.
-  // The user requested removing token storage from localStorage.
-  return null;
-};
-
-const saveUserToLocalStorage = (user, token) => {
-  // Token storage removed as per V6.0 SECURITY (HttpOnly cookies)
+const saveUserToLocalStorage = (user) => {
   if (user) {
     const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
     if (fullName) localStorage.setItem("Full name", fullName);
@@ -22,7 +14,7 @@ const saveUserToLocalStorage = (user, token) => {
 };
 
 const clearUserFromLocalStorage = () => {
-  // Token storage removed as per V6.0 SECURITY (HttpOnly cookies)
+  localStorage.removeItem("token");
   localStorage.removeItem("Full name");
   localStorage.removeItem("Email");
   localStorage.removeItem("Mobile Number");
@@ -33,7 +25,7 @@ const authSlice = createSlice({
   name: "auth",
   initialState: {
     user: null,
-    token: getSafeToken(),
+    isAuthenticated: false,
     loading: false,
     error: null,
     isInitialized: false,
@@ -41,19 +33,31 @@ const authSlice = createSlice({
   reducers: {
     logout(state) {
       state.user = null;
-      state.token = null;
+      state.isAuthenticated = false;
       clearUserFromLocalStorage();
-      // Fire-and-forget to clear HttpOnly cookie on backend
-      api.post("/auth/logout").catch(console.error);
+      api
+        .post("/auth/logout")
+        .catch(console.error)
+        .finally(() => clearCsrfToken());
     },
     updateDiamonds(state, action) {
       if (state.user) state.user.diamonds = action.payload;
     },
     updateUser(state, action) {
-      // Merge updated user fields into existing state (keeps token intact)
       if (state.user) {
         state.user = { ...state.user, ...action.payload };
-        saveUserToLocalStorage(state.user, state.token);
+        saveUserToLocalStorage(state.user);
+      }
+    },
+    updateSecurityState(state, action) {
+      if (state.user) {
+        state.user = {
+          ...state.user,
+          security: {
+            ...(state.user.security || {}),
+            ...(action.payload || {}),
+          },
+        };
       }
     },
     clearAuthError(state) {
@@ -68,11 +72,13 @@ const authSlice = createSlice({
       })
       .addCase(loginUser.fulfilled, (state, action) => {
         state.loading = false;
-        const { user, token } = action.payload;
-        if (token) {
+        const { user, csrfToken } = action.payload || {};
+        if (csrfToken) setCsrfToken(csrfToken);
+        if (user) {
           state.user = user;
-          state.token = token;
-          saveUserToLocalStorage(user, token);
+          state.isAuthenticated = true;
+          state.isInitialized = true;
+          saveUserToLocalStorage(user);
         }
       })
       .addCase(loginUser.rejected, (state, action) => {
@@ -81,14 +87,17 @@ const authSlice = createSlice({
       })
       .addCase(signupUser.pending, (state) => {
         state.loading = true;
+        state.error = null;
       })
       .addCase(signupUser.fulfilled, (state, action) => {
         state.loading = false;
-        const { user, token } = action.payload;
-        if (token) {
+        const { user, csrfToken } = action.payload || {};
+        if (csrfToken) setCsrfToken(csrfToken);
+        if (user) {
           state.user = user;
-          state.token = token;
-          saveUserToLocalStorage(user, token);
+          state.isAuthenticated = true;
+          state.isInitialized = true;
+          saveUserToLocalStorage(user);
         }
       })
       .addCase(signupUser.rejected, (state, action) => {
@@ -101,12 +110,13 @@ const authSlice = createSlice({
       })
       .addCase(verifyOtp.fulfilled, (state, action) => {
         state.loading = false;
-        const { user, token } = action.payload;
-        if (token) {
+        const { user, csrfToken } = action.payload || {};
+        if (csrfToken) setCsrfToken(csrfToken);
+        if (user) {
           state.user = user;
-          state.token = token;
+          state.isAuthenticated = true;
           state.isInitialized = true;
-          saveUserToLocalStorage(user, token);
+          saveUserToLocalStorage(user);
         }
       })
       .addCase(verifyOtp.rejected, (state, action) => {
@@ -119,18 +129,25 @@ const authSlice = createSlice({
       .addCase(getMe.fulfilled, (state, action) => {
         state.loading = false;
         state.user = action.payload;
+        state.isAuthenticated = Boolean(action.payload);
         state.isInitialized = true;
-        saveUserToLocalStorage(action.payload, state.token);
+        saveUserToLocalStorage(action.payload);
       })
       .addCase(getMe.rejected, (state) => {
         state.loading = false;
         state.user = null;
-        state.token = null;
+        state.isAuthenticated = false;
         state.isInitialized = true;
         clearUserFromLocalStorage();
       });
   },
 });
 
-export const { logout, updateDiamonds, updateUser, clearAuthError } = authSlice.actions;
+export const {
+  logout,
+  updateDiamonds,
+  updateUser,
+  updateSecurityState,
+  clearAuthError,
+} = authSlice.actions;
 export default authSlice.reducer;

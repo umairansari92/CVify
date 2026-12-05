@@ -18,11 +18,11 @@ const VerifyOtp = () => {
   const [resendCooldown, setResendCooldown] = useState(0);
   const inputRefs = useRef([]);
 
-  const { token, loading, error } = useSelector((state) => state.auth);
+  const { user, loading, error } = useSelector((state) => state.auth);
 
   useEffect(() => {
-    if (token) navigate("/dashboard", { replace: true });
-  }, [token, navigate]);
+    if (user) navigate("/dashboard", { replace: true });
+  }, [user, navigate]);
 
   useEffect(() => {
     if (!emailFromState && !email) return;

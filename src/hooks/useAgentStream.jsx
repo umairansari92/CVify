@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { sanitizeAgentError, parseAgentHttpError } from '../utils/aiErrorHelper';
+import { getCsrfToken } from '../api/csrfHelper';
 
 export { parseAgentHttpError };
 
@@ -63,12 +64,14 @@ export const useAgentStream = (apiUrl, profileData) => {
     let receivedContent = false;
 
     try {
+      const csrfToken = getCsrfToken();
       const response = await fetch(apiUrl, {
         method: 'POST',
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'text/event-stream',
+          ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
         },
         body: JSON.stringify({
           conversationId,

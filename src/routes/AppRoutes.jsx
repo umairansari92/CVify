@@ -43,6 +43,7 @@ const AdminATSScans = lazy(() => import("../pages/AdminATSScans"));
 const AdminCoverLetters = lazy(() => import("../pages/AdminCoverLetters"));
 const AdminEconomy = lazy(() => import("../pages/AdminEconomy"));
 const AdminLogs = lazy(() => import("../pages/AdminLogs"));
+const AdminMfaGate = lazy(() => import("../components/admin/AdminMfaGate"));
 const AdminSettings = lazy(() => import("../pages/AdminSettings"));
 const NotFound = lazy(() => import("../pages/NotFound"));
 const Maintenance = lazy(() => import("../pages/Maintenance"));
@@ -98,7 +99,7 @@ const AdminRoute = ({ children }) => {
     return <Navigate to="/dashboard" replace />;
   }
 
-  return children;
+  return <AdminMfaGate>{children}</AdminMfaGate>;
 };
 
 const ResumeRedirect = () => {
@@ -220,6 +221,14 @@ const AppRoutes = () => {
           <Route path="/roadmap" element={<CareerRoadmap />} />
 
           {/* Admin Control Plane */}
+          <Route
+            path="/admin/mfa"
+            element={
+              <AdminRoute>
+                <Navigate to="/admin/dashboard" replace />
+              </AdminRoute>
+            }
+          />
           <Route
             path="/admin/dashboard"
             element={

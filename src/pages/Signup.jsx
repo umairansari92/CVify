@@ -15,7 +15,7 @@ const Signup = () => {
   const navigate = useNavigate();
   const { search } = useLocation();
   const referralCode = new URLSearchParams(search).get("ref");
-  const { loading, error, token } = useSelector((state) => state.auth);
+  const { loading, error } = useSelector((state) => state.auth);
   const {
     register,
     handleSubmit,
