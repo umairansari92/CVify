@@ -20,7 +20,9 @@ import {
   Scan,
   TrendingUp,
   BookOpen,
-  Globe
+  Globe,
+  ShieldCheck,
+  Crown
 } from "lucide-react";
 
 const Sidebar = ({ onClose = () => {} }) => {
@@ -28,6 +30,8 @@ const Sidebar = ({ onClose = () => {} }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useSelector((state) => state.auth);
+  const isSuperAdmin = user?.role === "superadmin";
+  const isAdmin = user?.role === "admin" || isSuperAdmin;
 
   // Accordion state for expandable sections
   const [isResumeOpen, setIsResumeOpen] = useState(
@@ -38,6 +42,9 @@ const Sidebar = ({ onClose = () => {} }) => {
   );
   const [isProfileOpen, setIsProfileOpen] = useState(
     location.pathname.startsWith("/profile")
+  );
+  const [isAdminOpen, setIsAdminOpen] = useState(
+    location.pathname.startsWith("/admin")
   );
 
   // Auto-expand if user navigates to a sub-route
@@ -51,6 +58,9 @@ const Sidebar = ({ onClose = () => {} }) => {
     if (location.pathname.startsWith("/profile")) {
       setIsProfileOpen(true);
     }
+    if (location.pathname.startsWith("/admin")) {
+      setIsAdminOpen(true);
+    }
   }, [location.pathname]);
 
   const handleLogout = () => {
@@ -61,6 +71,7 @@ const Sidebar = ({ onClose = () => {} }) => {
   const isResumeActive = location.pathname.startsWith("/resume") || location.pathname === "/templates";
   const isAtsActive = location.pathname.startsWith("/ats");
   const isProfileActive = location.pathname.startsWith("/profile");
+  const isAdminActive = location.pathname.startsWith("/admin");
 
   return (
     <aside className="w-72 bg-[var(--surface)]/95 backdrop-blur-2xl border-r border-[var(--border)] h-screen flex flex-col justify-between relative z-30 transition-all duration-300 overflow-hidden">
@@ -498,6 +509,73 @@ const Sidebar = ({ onClose = () => {} }) => {
 
           </div>
 
+          {/* Section 3: Control Plane (Admin & SuperAdmin Only) */}
+          {isAdmin && (
+            <div className="space-y-1">
+              <span className="text-[10px] font-black uppercase tracking-wider text-amber-400/80 px-3 block mb-1.5">
+                Control Plane
+              </span>
+
+              <div className="space-y-0.5">
+                <button
+                  type="button"
+                  onClick={() => setIsAdminOpen(!isAdminOpen)}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all group ${
+                    isAdminActive
+                      ? "text-amber-400 bg-amber-500/10 border border-amber-500/30"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] border border-transparent"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    {isSuperAdmin ? (
+                      <Crown className="w-4 h-4 text-amber-400" />
+                    ) : (
+                      <ShieldCheck className="w-4 h-4 text-amber-400" />
+                    )}
+                    <span>{isSuperAdmin ? "SuperAdmin Panel" : "Admin Panel"}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[9px] font-black px-1.5 py-0.2 rounded border text-amber-400 bg-amber-500/10 border-amber-500/20">
+                      {isSuperAdmin ? "SUPER" : "ADMIN"}
+                    </span>
+                    <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isAdminOpen ? "rotate-180" : ""}`} />
+                  </div>
+                </button>
+
+                {isAdminOpen && (
+                  <div className="pl-6 pr-1 py-1 space-y-1 border-l-2 border-amber-500/20 ml-5 animate-in fade-in duration-150">
+                    {[
+                      { path: "/admin/dashboard", label: "Overview & Users" },
+                      { path: "/admin/analytics", label: "User Analytics" },
+                      { path: "/admin/resumes", label: "Resume Submissions" },
+                      { path: "/admin/ats-scans", label: "ATS Logs" },
+                      { path: "/admin/cover-letters", label: "Cover Letters" },
+                      { path: "/admin/economy", label: "Diamond Economy" },
+                      { path: "/admin/logs", label: "Activity Logs" },
+                      ...(isSuperAdmin ? [{ path: "/admin/settings", label: "System Settings" }] : []),
+                    ].map((adminItem) => (
+                      <NavLink
+                        key={adminItem.path}
+                        to={adminItem.path}
+                        onClick={onClose}
+                        className={({ isActive }) =>
+                          `flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                            isActive
+                              ? "text-amber-300 bg-amber-500/10 font-bold"
+                              : "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]"
+                          }`
+                        }
+                      >
+                        <span>{adminItem.label}</span>
+                        {location.pathname === adminItem.path && <div className="w-1 h-1 rounded-full bg-amber-400" />}
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
         </nav>
       </div>
 
@@ -541,7 +619,7 @@ const Sidebar = ({ onClose = () => {} }) => {
                 {user?.firstName || user?.username || "Account"}
               </span>
               <span className="text-[10px] text-[var(--text-muted)] uppercase tracking-wider block">
-                {user?.role === "admin" ? "Administrator" : "Candidate Pro"}
+                {isSuperAdmin ? "Super Admin" : isAdmin ? "Administrator" : "Candidate Pro"}
               </span>
             </div>
           </NavLink>
@@ -560,9 +638,9 @@ const Sidebar = ({ onClose = () => {} }) => {
           <NavLink to="/documentation" onClick={onClose} className="hover:text-[var(--text-primary)] transition-colors">
             Documentation
           </NavLink>
-          {user?.role === "admin" && (
-            <NavLink to="/admin/dashboard" onClick={onClose} className="text-amber-400 hover:underline">
-              Admin Panel
+          {isAdmin && (
+            <NavLink to="/admin/dashboard" onClick={onClose} className="text-amber-400 hover:underline font-semibold">
+              {isSuperAdmin ? "SuperAdmin Panel" : "Admin Panel"}
             </NavLink>
           )}
         </div>

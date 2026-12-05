@@ -4,7 +4,7 @@ import { TypeAnimation } from "react-type-animation";
 import Card from "../../../components/ui/Card";
 import { Button } from "../../../components/ui/Button";
 import { Badge } from "../../../components/ui/Badge";
-import { FaGem, FaSearchPlus, FaEnvelopeOpenText } from "react-icons/fa";
+import { FaGem, FaSearchPlus, FaEnvelopeOpenText, FaShieldAlt } from "react-icons/fa";
 import { FiPlus, FiZap, FiArrowRight, FiChevronRight } from "react-icons/fi";
 
 export const CommandCenterWidget = ({ user, data, navigate }) => {
@@ -12,6 +12,8 @@ export const CommandCenterWidget = ({ user, data, navigate }) => {
   const metrics = data?.metrics || {};
   const resumes = data?.resumes || [];
   const latestResume = resumes.length > 0 ? resumes[0] : null;
+  const isSuperAdmin = user?.role === "superadmin";
+  const isAdmin = user?.role === "admin" || isSuperAdmin;
 
   return (
     <Card variant="glass" className="relative p-6 lg:p-7 overflow-hidden h-full flex flex-col justify-between gap-5 border border-border-subtle">
@@ -41,6 +43,16 @@ export const CommandCenterWidget = ({ user, data, navigate }) => {
             />
           </div>
         </div>
+        {isAdmin && (
+          <Button
+            variant="ghost"
+            onClick={() => navigate("/admin/dashboard")}
+            icon={FaShieldAlt}
+            className="shrink-0 !h-10 !px-4 !text-xs font-bold !text-amber-400 !bg-amber-500/10 hover:!bg-amber-500/20 border border-amber-500/30"
+          >
+            {isSuperAdmin ? "Open SuperAdmin Panel" : "Open Admin Panel"}
+          </Button>
+        )}
       </div>
 
       {/* MIDDLE: Quick Action Dock */}

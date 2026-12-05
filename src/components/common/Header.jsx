@@ -22,10 +22,13 @@ import AppSwitcherDropdown from "../navigation/AppSwitcherDropdown";
 const Header = ({ onMenuClick }) => {
   const { user } = useSelector((state) => state.auth);
   const location = useLocation();
+  const isSuperAdmin = user?.role === "superadmin";
+  const isAdmin = user?.role === "admin" || isSuperAdmin;
 
   // Determine current active workspace app badge
   const getActiveAppBadge = () => {
     const path = location.pathname;
+    if (path.startsWith("/admin")) return { name: isSuperAdmin ? "SuperAdmin Control" : "Admin Control", icon: Crown, color: "text-amber-400 bg-amber-500/10 border-amber-500/30" };
     if (path.startsWith("/ats")) return { name: "ATS Intelligence", icon: Target, color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30" };
     if (path.startsWith("/resume") || path.startsWith("/templates")) return { name: "Resume Studio", icon: FileText, color: "text-blue-400 bg-blue-500/10 border-blue-500/30" };
     if (path.startsWith("/job-matcher")) return { name: "Job Matcher", icon: Briefcase, color: "text-cyan-400 bg-cyan-500/10 border-cyan-500/30" };
@@ -79,9 +82,19 @@ const Header = ({ onMenuClick }) => {
         </Link>
       </div>
 
-      {/* ── Right: App Switcher, Diamond HUD, Notifications & Profile ── */}
+      {/* ── Right: App Switcher, Admin Control, Diamond HUD, Notifications & Profile ── */}
       <div className="flex items-center gap-2.5 sm:gap-4">
         
+        {isAdmin && !location.pathname.startsWith("/admin") && (
+          <Link
+            to="/admin/dashboard"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 rounded-xl text-xs font-bold text-amber-400 transition-colors"
+          >
+            <Crown className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{isSuperAdmin ? "SuperAdmin" : "Admin Panel"}</span>
+          </Link>
+        )}
+
         {/* App Switcher 9-Dots Matrix */}
         <AppSwitcherDropdown isWorkspaceMode={true} />
 
