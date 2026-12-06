@@ -19,6 +19,7 @@ import {
 import AppSwitcherDropdown from "./AppSwitcherDropdown";
 import MegaMenuFeatures from "./MegaMenuFeatures";
 import ThemeToggle from "../common/ThemeToggle";
+import { DOCUMENTATION_URL } from "../../constants/urls";
 
 const MegaNavbar = () => {
   const navigate = useNavigate();
@@ -138,17 +139,15 @@ const MegaNavbar = () => {
             )}
           </div>
 
-          <Link
-            to="/documentation"
-            className={`px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 ${
-              location.pathname === "/documentation"
-                ? "text-[var(--text-primary)] bg-[var(--surface-hover)] font-black"
-                : "hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]"
-            }`}
+          <a
+            href={DOCUMENTATION_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5 hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]"
           >
             <BookOpen className="w-3.5 h-3.5 text-teal-500" />
             <span>Docs</span>
-          </Link>
+          </a>
 
           <Link
             to="/cvify-pro"
@@ -272,12 +271,15 @@ const MegaNavbar = () => {
             >
               Job Matcher
             </Link>
-            <Link
-              to="/documentation"
+            <a
+              href={DOCUMENTATION_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
               className="block p-2.5 rounded-xl hover:bg-[var(--surface-hover)] hover:text-teal-500"
             >
               Documentation
-            </Link>
+            </a>
             <Link
               to="/cvify-pro"
               className="block p-2.5 rounded-xl hover:bg-[var(--surface-hover)] hover:text-amber-500"

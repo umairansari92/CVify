@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../../features/auth/authSlice";
+import { DOCUMENTATION_URL } from "../../constants/urls";
 import {
   LayoutDashboard,
   FileText,
@@ -635,9 +636,15 @@ const Sidebar = ({ onClose = () => {} }) => {
 
         {/* Subtle Links (Admin & Docs) */}
         <div className="flex items-center justify-between px-2 text-[10px] text-[var(--text-muted)]">
-          <NavLink to="/documentation" onClick={onClose} className="hover:text-[var(--text-primary)] transition-colors">
+          <a
+            href={DOCUMENTATION_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onClose}
+            className="hover:text-[var(--text-primary)] transition-colors"
+          >
             Documentation
-          </NavLink>
+          </a>
           {isAdmin && (
             <NavLink to="/admin/dashboard" onClick={onClose} className="text-amber-400 hover:underline font-semibold">
               {isSuperAdmin ? "SuperAdmin Panel" : "Admin Panel"}

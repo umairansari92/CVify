@@ -10,6 +10,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../../features/auth/authSlice";
 
 import Logo from "./Logo";
+import { DOCUMENTATION_URL } from "../../constants/urls";
 
 const Sidebar = ({ onClose }) => {
   const dispatch = useDispatch();
@@ -34,7 +35,7 @@ const Sidebar = ({ onClose }) => {
     { path: "/interview", label: "Interview Simulator", icon: <FaMicrophoneAlt /> },
     { path: "/roadmap", label: "Career Roadmap", icon: <FaMapSigns /> },
     { path: "/profile", label: "Profile", icon: <FaUser /> },
-    { path: "/documentation", label: "Documentation", icon: <FaBook /> },
+    { href: DOCUMENTATION_URL, label: "Documentation", icon: <FaBook />, external: true },
     ...((user?.role === "admin" || user?.role === "superadmin")
       ? [{ path: "/admin/dashboard", label: "Admin Panel", icon: <FaShieldAlt /> }]
       : []),
@@ -73,31 +74,45 @@ const Sidebar = ({ onClose }) => {
             {isAdminArea ? "Control Plane" : "Career OS"}
           </p>
         </div>
-        {itemsToRender.map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            className={({ isActive }) =>
-              `flex items-center gap-4 px-6 py-3.5 rounded-[14px] transition-all duration-200 font-semibold text-[14px] ${
-                isActive
-                  ? "bg-primary/10 text-primary"
-                  : "text-text-muted hover:text-text-main hover:bg-white/5"
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <span className={`text-[1.1rem] transition-all duration-200 ${isActive ? "text-primary" : ""}`}>
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-                {isActive && (
-                  <m.div layoutId="active-nav" className="absolute left-0 w-1 h-6 bg-primary rounded-r-full shadow-glow-primary" />
-                )}
-              </>
-            )}
-          </NavLink>
-        ))}
+        {itemsToRender.map((item) =>
+          item.external ? (
+            <a
+              key={item.href}
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onClose}
+              className="flex items-center gap-4 px-6 py-3.5 rounded-[14px] transition-all duration-200 font-semibold text-[14px] text-text-muted hover:text-text-main hover:bg-white/5"
+            >
+              <span className="text-[1.1rem] transition-all duration-200">{item.icon}</span>
+              <span>{item.label}</span>
+            </a>
+          ) : (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              className={({ isActive }) =>
+                `flex items-center gap-4 px-6 py-3.5 rounded-[14px] transition-all duration-200 font-semibold text-[14px] ${
+                  isActive
+                    ? "bg-primary/10 text-primary"
+                    : "text-text-muted hover:text-text-main hover:bg-white/5"
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span className={`text-[1.1rem] transition-all duration-200 ${isActive ? "text-primary" : ""}`}>
+                    {item.icon}
+                  </span>
+                  <span>{item.label}</span>
+                  {isActive && (
+                    <m.div layoutId="active-nav" className="absolute left-0 w-1 h-6 bg-primary rounded-r-full shadow-glow-primary" />
+                  )}
+                </>
+              )}
+            </NavLink>
+          )
+        )}
       </nav>
 
       <div className="p-8 pt-0 relative z-10">

@@ -47,7 +47,6 @@ const AdminMfaGate = lazy(() => import("../components/admin/AdminMfaGate"));
 const AdminSettings = lazy(() => import("../pages/AdminSettings"));
 const NotFound = lazy(() => import("../pages/NotFound"));
 const Maintenance = lazy(() => import("../pages/Maintenance"));
-const Documentation = lazy(() => import("../pages/Documentation"));
 const AboutCVifyPro = lazy(() => import("../pages/AboutCVifyPro"));
 const JobMatcher = lazy(() => import("../pages/JobMatcher"));
 const InterviewSimulator = lazy(() => import("../pages/InterviewSimulator"));
@@ -57,18 +56,20 @@ const CareerRoadmap = lazy(() => import("../pages/CareerRoadmap"));
 import Layout from "../components/common/Layout";
 import MarketingLayout from "../components/common/MarketingLayout";
 import LoadingScreen from "../components/common/LoadingScreen";
+import { MARKETING_SITE_URL, DOCUMENTATION_URL } from "../constants/urls";
 
 /** External marketing site URL — single source of truth */
-const MARKETING_SITE = "https://cvifypro.vercel.app/";
+const MARKETING_SITE = `${MARKETING_SITE_URL.replace(/\/+$/, "")}/`;
 
 /**
  * Performs a hard redirect to the external Next.js marketing site.
  * Used instead of <Navigate> for cross-domain redirects.
  */
-const ExternalRedirect = ({ to = MARKETING_SITE }) => {
+const ExternalRedirect = ({ to = MARKETING_SITE, preserveHash = false }) => {
   useEffect(() => {
-    window.location.replace(to);
-  }, [to]);
+    const hash = preserveHash && window.location.hash ? window.location.hash : "";
+    window.location.replace(`${to}${hash}`);
+  }, [to, preserveHash]);
   return <LoadingScreen />;
 };
 
@@ -151,8 +152,11 @@ const AppRoutes = () => {
           <Route path="/ats" element={<ATSLandingPage />} />
           <Route path="/profile-guide" element={<ProfileLandingPage />} />
           <Route path="/landing" element={<Navigate to="/resume-builder" replace />} />
-          <Route path="/documentation" element={<Documentation />} />
         </Route>
+
+        {/* Canonical Documentation lives on Next.js marketing site */}
+        <Route path="/documentation" element={<ExternalRedirect to={DOCUMENTATION_URL} preserveHash />} />
+        <Route path="/documentation/*" element={<ExternalRedirect to={DOCUMENTATION_URL} preserveHash />} />
 
         {/* ── Standalone Fullscreen Creation Flows (NO Sidebar, Focused Creation) ── */}
         <Route

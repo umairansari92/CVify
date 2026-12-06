@@ -7,6 +7,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Logo from "../components/common/Logo";
 import ThemeToggle from "../components/common/ThemeToggle";
 import api from "../api/axios";
+import { DOCUMENTATION_URL } from "../constants/urls";
 
 // Create a BroadcastChannel for cross-tab security synchronization
 const authChannel = typeof window !== "undefined" && "BroadcastChannel" in window
@@ -213,13 +214,15 @@ const Login = () => {
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-accent/5 dark:bg-accent/5 rounded-full blur-[120px] animate-pulse transition-delay-1000"></div>
 
       <div className="absolute top-6 right-6 z-20 flex items-center gap-6">
-        <Link 
-          to="/documentation" 
+        <a 
+          href={DOCUMENTATION_URL} 
+          target="_blank"
+          rel="noopener noreferrer"
           className="text-[10px] font-black uppercase tracking-widest text-text-muted hover:text-primary transition-colors flex items-center gap-2"
         >
           <Logo className="w-6 opacity-40 group-hover:opacity-100" />
           Documentation
-        </Link>
+        </a>
         <ThemeToggle />
       </div>
 

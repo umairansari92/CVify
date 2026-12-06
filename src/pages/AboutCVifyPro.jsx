@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import { DOCUMENTATION_URL } from "../constants/urls";
 import { 
   Rocket, 
   Target, 
@@ -165,13 +166,15 @@ const AboutCVifyPro = () => {
             <span>ATS v2.0 Scanner</span>
           </Link>
 
-          <Link
-            to="/documentation"
+          <a
+            href={DOCUMENTATION_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             className="px-6 py-3 rounded-2xl bg-[var(--surface-elevated)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-bold text-sm transition-all flex items-center gap-2"
           >
             <BookOpen className="w-4 h-4 text-teal-400" />
             <span>Full System Docs</span>
-          </Link>
+          </a>
         </div>
       </section>
 
@@ -461,12 +464,14 @@ const AboutCVifyPro = () => {
             <span>Get Started with 100 Free Diamonds</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
-          <Link
-            to="/documentation"
+          <a
+            href={DOCUMENTATION_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             className="px-6 py-3.5 rounded-2xl bg-[var(--surface-elevated)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-[var(--text-primary)] font-bold text-sm transition-all"
           >
             <span>Explore Documentation</span>
-          </Link>
+          </a>
         </div>
       </section>
     </div>

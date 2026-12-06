@@ -48,14 +48,6 @@
     <priority>0.8</priority>
   </url>
 
-  <!-- Master Documentation & System Knowledge Hub -->
-  <url>
-    <loc>https://app-cvifypro.vercel.app/documentation</loc>
-    <lastmod>2026-08-23</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-
   <!-- Authentication -->
   <url>
     <loc>https://app-cvifypro.vercel.app/login</loc>

@@ -4,7 +4,6 @@ Allow: /cvify-pro
 Allow: /resume-builder
 Allow: /ats
 Allow: /profile-guide
-Allow: /documentation
 Allow: /templates
 Allow: /cover-letter
 Allow: /p/

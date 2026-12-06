@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { DOCUMENTATION_URL } from "../../constants/urls";
 import { 
   FileText, 
   Target, 
@@ -148,7 +149,8 @@ const MegaMenuFeatures = ({ onClose = () => {} }) => {
         {
           name: "Chrome Extension",
           desc: "1-click JD import from LinkedIn & Indeed",
-          path: "/documentation",
+          href: DOCUMENTATION_URL,
+          external: true,
           icon: Zap,
           badge: "SOON",
           color: "text-slate-400 bg-slate-800 border-slate-700"
@@ -164,7 +166,8 @@ const MegaMenuFeatures = ({ onClose = () => {} }) => {
         {
           name: "Developer Documentation",
           desc: "Architecture guides, API contracts & specs",
-          path: "/documentation",
+          href: DOCUMENTATION_URL,
+          external: true,
           icon: Code,
           badge: "DOCS",
           color: "text-teal-400 bg-teal-500/10 border-teal-500/20"
@@ -195,13 +198,8 @@ const MegaMenuFeatures = ({ onClose = () => {} }) => {
             <div className="space-y-1.5">
               {cat.items.map((item, i) => {
                 const Icon = item.icon;
-                return (
-                  <Link
-                    key={i}
-                    to={item.path}
-                    onClick={onClose}
-                    className="p-2 rounded-xl hover:bg-[var(--surface-hover)] border border-transparent hover:border-[var(--border)] transition-all flex items-start gap-2.5 group"
-                  >
+                const inner = (
+                  <>
                     <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border mt-0.5 ${item.color}`}>
                       <Icon className="w-3.5 h-3.5" />
                     </div>
@@ -218,6 +216,30 @@ const MegaMenuFeatures = ({ onClose = () => {} }) => {
                         {item.desc}
                       </p>
                     </div>
+                  </>
+                );
+                const itemClassName =
+                  "p-2 rounded-xl hover:bg-[var(--surface-hover)] border border-transparent hover:border-[var(--border)] transition-all flex items-start gap-2.5 group";
+
+                return item.external ? (
+                  <a
+                    key={i}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={onClose}
+                    className={itemClassName}
+                  >
+                    {inner}
+                  </a>
+                ) : (
+                  <Link
+                    key={i}
+                    to={item.path}
+                    onClick={onClose}
+                    className={itemClassName}
+                  >
+                    {inner}
                   </Link>
                 );
               })}

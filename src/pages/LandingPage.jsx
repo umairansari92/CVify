@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { DOCUMENTATION_URL } from "../constants/urls";
 import { useSelector } from "react-redux";
 import { 
   Sparkles, 
@@ -504,7 +505,7 @@ const LandingPage = () => {
           </div>
 
           <div className="flex gap-6 text-[10px] font-black uppercase tracking-wider text-slate-400">
-            <Link to="/documentation" className="hover:text-white">Documentation</Link>
+            <a href={DOCUMENTATION_URL} target="_blank" rel="noopener noreferrer" className="hover:text-white">Documentation</a>
             <Link to="/login" className="hover:text-white">Sign In</Link>
             <Link to="/resume-builder/create" className="hover:text-white">Create Resume</Link>
           </div>
