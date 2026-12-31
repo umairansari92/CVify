@@ -1,5 +1,6 @@
 import React from "react";
-import { View, Text, StyleSheet } from "@react-pdf/renderer";
+import { View, Svg, Path, StyleSheet } from "@react-pdf/renderer";
+import { WATERMARK_PATHS, WATERMARK_VIEWBOX_SIZE } from "./watermarkAsset";
 
 const styles = StyleSheet.create({
   container: {
@@ -12,45 +13,24 @@ const styles = StyleSheet.create({
     alignItems: "center",
     zIndex: -10, // Places watermark behind all content
   },
-  watermarkWrapper: {
-    transform: "rotate(-45deg)",
-    alignItems: "center",
-    justifyContent: "center",
-    width: 1200,   // Explicit large sizes so text can spread without wrapping
-    height: 1200, 
-  },
-  watermarkText1: {
-    fontSize: 35,
-    color: "#000000",
-    opacity: 0.08,
-    fontFamily: "Helvetica",
-    fontWeight: "bold",
-    textAlign: "center",
-    marginBottom: 25,
-    lineHeight: 1.2,
-  },
-  watermarkText2: {
-    fontSize: 30,
-    color: "#000000",
-    opacity: 0.08,
-    fontFamily: "Helvetica",
-    fontWeight: "bold",
-    textAlign: "center",
-    lineHeight: 1.2,
-  },
 });
 
+/**
+ * Renders the diagonal CVify branding watermark exclusively as pre-outlined
+ * vector SVG paths so it never enters the selectable or extractable PDF text layer.
+ */
 const BrandingWatermark = () => {
   return (
     <View style={styles.container} fixed>
-      <View style={styles.watermarkWrapper}>
-        <Text style={styles.watermarkText1}>
-          {"Designed and developed by CVify"}
-        </Text>
-        <Text style={styles.watermarkText2}>
-          {"https://cvifypro.vercel.app"}
-        </Text>
-      </View>
+      <Svg
+        width={WATERMARK_VIEWBOX_SIZE}
+        height={WATERMARK_VIEWBOX_SIZE}
+        viewBox={`0 0 ${WATERMARK_VIEWBOX_SIZE} ${WATERMARK_VIEWBOX_SIZE}`}
+      >
+        {WATERMARK_PATHS.map((d, index) => (
+          <Path key={index} d={d} fill="#000000" fillOpacity={0.08} />
+        ))}
+      </Svg>
     </View>
   );
 };
